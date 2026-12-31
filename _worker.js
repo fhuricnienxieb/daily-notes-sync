@@ -2616,8 +2616,7 @@ function renderLandingProxies(vpnGateNames) {
     // 复制（map 产生新数组）后再 filter + sort：绝不原地修改调用方传入的数组
     const sorted = names
         .map(normalizeVpnGateName)
-        .filter((text) => text !== "")
-        .sort(compareVpnGateNames);
+        .filter((text) => text !== "").sort((a, b) => (a.startsWith('🇯🇵 日本家庭宽带-') ? 0 : 1) - (b.startsWith('🇯🇵 日本家庭宽带-') ? 0 : 1) || compareVpnGateNames(a, b));
     const items = [JSON.stringify("日本家庭宽带-自动")];
     for (const text of sorted) {
         items.push(JSON.stringify(text));
@@ -2653,7 +2652,7 @@ function renderMihomoConfig(template, { proxies, nodeNames, vpnGateProxies = "",
     if (!proxies || !proxies.trim()) throw new Error("proxies block is empty");
     const names = renderNodeNames(nodeNames);
     const landing = renderLandingProxies(vpnGateNames);
-    const landingNames = [...vpnGateNames].sort(compareVpnGateNames).map((name) => JSON.stringify(name)).join(', ');
+    const landingNames = [...vpnGateNames].filter((name) => name.startsWith('🇯🇵 日本家庭宽带-')).sort(compareVpnGateNames).map((name) => JSON.stringify(name)).join(', ');
     const gateBlock = (vpnGateProxies === null || vpnGateProxies === undefined ? "" : String(vpnGateProxies))
         .trimEnd()
         .replace(/^\n/, "");
@@ -2707,8 +2706,8 @@ function renderMihomoConfig(template, { proxies, nodeNames, vpnGateProxies = "",
 function 生成完整配置(wg, masque, vpnGateNodes = [], endpoints = CFG.endpoints, includeIpv6 = false) {
     const { proxies, nodeNames } = 生成proxies(wg, masque, endpoints, includeIpv6);
     const gateRaw = Array.isArray(vpnGateNodes) ? vpnGateNodes : [];
-    const gateJp = gateRaw.filter((node) => String(node?.name || '').startsWith('🇯🇵') && String(node?.name || '').includes('-住宅-')).map((node, index) => ({ ...node, name: `🇯🇵 日本家庭宽带-${String(index + 1).padStart(2, '0')}` }));
-    const gate = gateJp.length ? gateJp : gateRaw;
+    const gateHome = (() => { let jpIndex = 0; return gateRaw.filter((node) => String(node?.name || '').includes('-住宅-')).map((node) => { const name = String(node.name); if (name.startsWith('🇯🇵')) { jpIndex += 1; return { ...node, name: `🇯🇵 日本家庭宽带-${String(jpIndex).padStart(2, '0')}` }; } return { ...node, name: name.replace(/-住宅-(\d+)/, (_, n) => `家庭宽带-${String(n).padStart(2, '0')}`) }; }); })();
+    const gate = gateHome.length ? gateHome : gateRaw;
     // 每个落地节点块自带前导 "\n"；用 "\n" 连接后相邻两块之间恰好是 1 个空行
     const vpnGateProxies = gate.map(renderVpnGateProxy).join("\n");
     const vpnGateNames = gate.map((node) => String(node.name));
@@ -2938,7 +2937,7 @@ const VPNGATE_API_URL = "https://www.vpngate.net/api/iphone/";
  * 既是一次上游成功写入 KV 库存的节点数上限（库存就是某次上游结果的原样快照，不会累积），
  * 也是响应侧合并前的每边上限——响应 = 库存（≤24）+ 最新版（≤24）去重后最多 48 个。
  */
-const VPNGATE_MAX_NODES = 24;
+const VPNGATE_MAX_NODES = 48;
 /** 拉取 VPN Gate API 的超时（毫秒）；超时后保留流式读取中已完整收到的 CSV 行。 */
 const VPNGATE_TIMEOUT_MS = 6000;
 /** 落地节点块 dialer-proxy 固定指向的分组（WARP 载体，组名带 emoji）。 */
