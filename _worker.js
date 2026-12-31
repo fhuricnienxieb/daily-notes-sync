@@ -1494,15 +1494,13 @@ proxy-groups:
   # 载体选择（隐藏）：默认跟随「载体自动」，也可手选具体载体节点
   - name: "载体选择"
     type: select
-    hidden: true
     proxies: ["载体自动", __NODE_NAMES__]
   # 延迟自动测速：全部节点里挑当前最快的
   - name: "载体自动"
     type: url-test
-    hidden: true
     url: "https://www.gstatic.com/generate_204"
-    interval: 150
-    tolerance: 50
+    interval: 60
+    tolerance: 20
     proxies: [__NODE_NAMES__]
   # 住宅落地出口：默认首项固定「日本家庭宽带-自动」（落地节点间测速选最快）；
   # 其余成员按「国家代码升序 → 住宅优先于机房 → 序号数值升序」排序后再添加（避免多国节点交错）；
@@ -1511,8 +1509,8 @@ proxy-groups:
   - name: "日本家庭宽带-自动"
     type: url-test
     url: "https://www.gstatic.com/generate_204"
-    interval: 300
-    tolerance: 120
+    interval: 120
+    tolerance: 30
     proxies: [__LANDING_NAMES__]
   - name: "🇯🇵 日本家庭宽带"
     type: select
