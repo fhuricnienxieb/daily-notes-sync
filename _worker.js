@@ -1330,20 +1330,21 @@ const MIHOMO_TEMPLATE = `
 #   节点名格式：协议-序号（不含端点，端点见各节点 server/port 字段）
 #   例：AmneziaWG-1 / MASQUE_H2-1 / MASQUE_H3-1（同协议内序号各自从 1 递增）
 #   协议固定三种：AmneziaWG、MASQUE_H2、MASQUE_H3（改标签见 PROTOCOL_* 常量）
-#   分组为「🚀 节点选择」（select）、「⚡ 自动选择」（url-test）、「🏠 落地选择」（select），定义见下方 proxy-groups。
+#   分组为「载体选择」（select）、「载体自动」（url-test）、「🇯🇵 日本家庭宽带」（select），定义见下方 proxy-groups。
 #   组名以 emoji 开头便于在客户端里一眼区分用途（组名含 emoji 与空格，YAML 里一律双引号）。
 #   节点名含连字符与下划线（如 MASQUE_H2-1），流式列表里一律保持双引号（生成器已用 JSON.stringify 输出）。
 #
-# 占位符（只有这四个，名字固定，请勿新增第五个；按行替换，注释行不参与替换）：
+# 占位符（只有这五个，名字固定，请勿新增第六个；按行替换，注释行不参与替换）：
 #   __PROXIES__     位于 proxies: 之下，独占一行（保留 2 空格缩进）。
 #                   生成时被替换为节点列表项，每项以 "- " 开头、整体缩进 2 空格。
-#   __NODE_NAMES__  位于 proxy-groups 各分组的 proxies: 流式列表内（🚀 节点选择 / ⚡ 自动选择 各出现一次）。
+#   __NODE_NAMES__  位于 proxy-groups 各分组的 proxies: 流式列表内（载体选择 / 载体自动 各出现一次）。
 #                   生成时被替换为 "节点A", "节点B" 形式的逗号分隔带引号列表。
 #   __VPNGATE_PROXIES__  位于 proxies: 之下（__PROXIES__ 行之后），独占一行（保留 2 空格缩进）。
 #                   生成时被替换为 VPN Gate OpenVPN 落地节点列表项；无可用节点时整行删除。
-#   __LANDING_PROXIES__  位于「🏠 落地选择」分组的 proxies: 行（独占该行的值位置）。
-#                   生成时被替换为 ["🚀 节点选择"] 或 ["🚀 节点选择", "🇦🇺 澳大利亚-住宅-1", "🇯🇵 日本-住宅-1", ...]。
-#                   首项固定为「🚀 节点选择」= 不套落地（沿用 🚀 节点选择 的结果）。
+#   __LANDING_NAMES__   位于「日本家庭宽带-自动」分组的 proxies: 流式列表内，替换为排序后的落地节点名列表（引号、逗号分隔）。
+#   __LANDING_PROXIES__  位于「🇯🇵 日本家庭宽带」分组的 proxies: 行（独占该行的值位置）。
+#                   生成时被替换为 ["日本家庭宽带-自动"] 或 ["日本家庭宽带-自动", "🇦🇺 澳大利亚-住宅-1", "🇯🇵 日本-住宅-1", ...]。
+#                   首项固定为「日本家庭宽带-自动」= 不套落地（沿用 载体选择 的结果）。
 #                   其余成员先排序再添加：国家代码 ASCII 升序 → 住宅优先于机房 → 序号数值升序
 #                   （故 🇯🇵 日本-住宅-2 排在 🇯🇵 日本-住宅-10 前、🇯🇵 日本-住宅-* 全部排在 🇯🇵 日本-机房-* 前）。
 #                   排序只作用于本分组，proxies: 里的落地节点定义顺序（库存 + 上游合并顺序）不变。
@@ -1485,27 +1486,35 @@ proxies:
 
 # ---------------------------------------------------------------------------
 # 7. proxy-groups（分组名被 rules 与生成器引用，改名需同步改 rules）
-#    🚀 节点选择（手选）→ ⚡ 自动选择（测速）；两者均引用全部 WARP 节点，节点名自带协议 / 序号，便于手选与排障
-#    🏠 落地选择（默认首项「🚀 节点选择」= 不套落地）→ 🚀 节点选择（沿用其结果）/ 某个落地节点（链式出口）
+#    载体选择（手选）→ 载体自动（测速）；两者均引用全部 WARP 节点，节点名自带协议 / 序号，便于手选与排障
+#    🇯🇵 日本家庭宽带（默认首项「日本家庭宽带-自动」）/ 某个落地节点（链式出口）
 #    组名以 emoji 开头便于一眼区分用途；组名含 emoji 与空格，必须双引号（JSON.stringify 风格）。
 # ---------------------------------------------------------------------------
 proxy-groups:
-  # 主选择器：默认跟随「⚡ 自动选择」，也可手选具体节点或 DIRECT
-  - name: "🚀 节点选择"
+  # 载体选择（隐藏）：默认跟随「载体自动」，也可手选具体载体节点
+  - name: "载体选择"
     type: select
-    proxies: ["⚡ 自动选择", __NODE_NAMES__, DIRECT]
+    hidden: true
+    proxies: ["载体自动", __NODE_NAMES__]
   # 延迟自动测速：全部节点里挑当前最快的
-  - name: "⚡ 自动选择"
+  - name: "载体自动"
     type: url-test
+    hidden: true
     url: "https://www.gstatic.com/generate_204"
     interval: 150
     tolerance: 50
     proxies: [__NODE_NAMES__]
-  # 住宅落地出口：默认首项（0 号）固定「🚀 节点选择」= 不追加落地（沿用 🚀 节点选择 的结果，保持原行为）；
+  # 住宅落地出口：默认首项固定「日本家庭宽带-自动」（落地节点间测速选最快）；
   # 其余成员按「国家代码升序 → 住宅优先于机房 → 序号数值升序」排序后再添加（避免多国节点交错）；
-  # 选中任一落地节点即链式：🚀 节点选择（WARP 载体，见节点块的 dialer-proxy）→ VPN Gate OpenVPN 出口
+  # 选中任一落地节点即链式：载体选择（WARP 载体，见节点块的 dialer-proxy）→ VPN Gate OpenVPN 出口
   # 注意：mihomo 的 openvpn 出站只支持 TCP，VPN Gate 侧也只发 IPv4（节点块里 udp: true 仅为内核 outbound 宣告）
-  - name: "🏠 落地选择"
+  - name: "日本家庭宽带-自动"
+    type: url-test
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 120
+    proxies: [__LANDING_NAMES__]
+  - name: "🇯🇵 日本家庭宽带"
     type: select
     proxies: __LANDING_PROXIES__
 
@@ -1516,10 +1525,10 @@ proxy-groups:
 #    整体替换为
 #      https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/
 #    即从 jsDelivr 换回 GitHub 直连（两条链路均已实测可用）。
-#    关于 proxy: DIRECT —— 规则集默认走「规则匹配」下载，会命中 MATCH 落到「🏠 落地选择」；
+#    关于 proxy: DIRECT —— 规则集默认走「规则匹配」下载，会命中 MATCH 落到「🇯🇵 日本家庭宽带」；
 #    节点全不可用时规则集永远拉不下来（ruleCount 恒为 0），分流形同失效。
 #    jsDelivr 国内可直连，故显式 proxy: DIRECT：没有可用节点也能拉到规则集。
-#    若把 URL 换成 raw.githubusercontent 且本机直连不通，再把 proxy: DIRECT 改为 proxy: 🏠 落地选择。
+#    若把 URL 换成 raw.githubusercontent 且本机直连不通，再把 proxy: DIRECT 改为 proxy: 🇯🇵 日本家庭宽带。
 # ---------------------------------------------------------------------------
 rule-providers:
   # 内网 / RFC1918 网段（CIDR 列表，避免局域网流量被 MATCH 丢进代理）
@@ -1588,12 +1597,12 @@ rules:
   - RULE-SET,cn-domain,DIRECT
   # 国内 IP 直连（no-resolve：不触发额外 DNS 解析）
   - RULE-SET,cn-ip,DIRECT,no-resolve
-  # 境外域名走代理（先经「🏠 落地选择」：默认首项 🚀 节点选择 = 不套落地）
-  - RULE-SET,proxy-domain,🏠 落地选择
+  # 境外域名走代理（先经「🇯🇵 日本家庭宽带」：默认首项 日本家庭宽带-自动）
+  - RULE-SET,proxy-domain,🇯🇵 日本家庭宽带
   # geodata 兜底：国内 IP 仍直连
   - GEOIP,CN,DIRECT
-  # 其余全部走代理（经「🏠 落地选择」出网）
-  - MATCH,🏠 落地选择
+  # 其余全部走代理（经「🇯🇵 日本家庭宽带」出网）
+  - MATCH,🇯🇵 日本家庭宽带
 
 `;
 
@@ -2486,8 +2495,8 @@ function 生成proxies(wg, masque, endpoints = CFG.endpoints, includeIpv6 = fals
 
     for (const protocol of PROTOCOL_ORDER) {
         // 每协议独立展开（序号各自从 1 起）；IPv6 来源时同协议 IPv4 在前、IPv6 补充节点在后，序号连续
-        expandEndpoints(protocol, masque, endpoints, includeIpv6).forEach((endpoint, index) => {
-            const baseName = `${protocol}-${index + 1}`;
+        expandEndpoints(protocol, masque, endpoints, includeIpv6).slice(0, 8).forEach((endpoint, index) => {
+            const baseName = `载体-${protocol}-${index + 1}`;
             const name = uniqueNodeName(used, baseName);
             nodeNames.push(name);
             blocks.push(renderProxy(protocol, wg, masque, endpoint, name));
@@ -2521,7 +2530,7 @@ function vpnGateCountryCodeFromFlag(name) {
     if (a < 0x1F1E6 || a > 0x1F1FF || b < 0x1F1E6 || b > 0x1F1FF) return "";
     return String.fromCharCode(65 + (a - 0x1F1E6), 65 + (b - 0x1F1E6));
 }
-/** 落地节点类别在「🏠 落地选择」成员列表里的排序优先级：住宅在前（0），机房在后（1）。 */
+/** 落地节点类别在「🇯🇵 日本家庭宽带」成员列表里的排序优先级：住宅在前（0），机房在后（1）。 */
 const VPNGATE_SORT_RANK_HOME = 0;
 const VPNGATE_SORT_RANK_IDC = 1;
 
@@ -2563,7 +2572,7 @@ function vpnGateSortKey(name) {
 }
 
 /**
- * 「🏠 落地选择」成员列表的排序比较器（内部函数，不导出；纯函数、确定性、严格全序，绝不返回 NaN）。
+ * 「🇯🇵 日本家庭宽带」成员列表的排序比较器（内部函数，不导出；纯函数、确定性、严格全序，绝不返回 NaN）。
  *
  * 排序键优先级：
  *   1. 国家代码（由国旗 emoji 反解出的 ISO 代码）按 ASCII 升序（`AU` < `JP` < `KR` → 同国节点连成一段）；
@@ -2593,14 +2602,14 @@ function compareVpnGateNames(a, b) {
 }
 
 /**
- * 把「🏠 落地选择」分组的成员列表渲染成流式列表（`["🚀 节点选择"]` 或
- * `["🚀 节点选择", "🇦🇺 澳大利亚-住宅-1", "🇯🇵 日本-住宅-1", ...]`）。
- * 首项固定为「🚀 节点选择」= 不套落地（沿用 🚀 节点选择 的结果，行为等价于「不套落地」）；
+ * 把「🇯🇵 日本家庭宽带」分组的成员列表渲染成流式列表（`["日本家庭宽带-自动"]` 或
+ * `["日本家庭宽带-自动", "🇦🇺 澳大利亚-住宅-1", "🇯🇵 日本-住宅-1", ...]`）。
+ * 首项固定为「日本家庭宽带-自动」= 不套落地（沿用 载体选择 的结果，行为等价于「不套落地」）；
  * 其余成员先排序再添加（见 compareVpnGateNames：国家代码升序 → 住宅优先于机房 → 序号数值升序），
  * 避免多国节点交错、序号跳跃；空名（null / undefined / ""）照旧跳过；不修改传入数组。
  * 所有项（含首项）统一 JSON.stringify：组名含 emoji 与空格，带双引号才能被 YAML 正确解析。
  * @param {string[]} vpnGateNames 落地节点名列表（按 proxies 里的定义顺序传入，此处排序只影响本分组）
- * @returns {string} 带方括号的流式列表文本；非数组/空数组时返回 `["🚀 节点选择"]`
+ * @returns {string} 带方括号的流式列表文本；非数组/空数组时返回 `["日本家庭宽带-自动"]`
  */
 function renderLandingProxies(vpnGateNames) {
     const names = Array.isArray(vpnGateNames) ? vpnGateNames : [];
@@ -2609,7 +2618,7 @@ function renderLandingProxies(vpnGateNames) {
         .map(normalizeVpnGateName)
         .filter((text) => text !== "")
         .sort(compareVpnGateNames);
-    const items = [JSON.stringify("🚀 节点选择")];
+    const items = [JSON.stringify("日本家庭宽带-自动")];
     for (const text of sorted) {
         items.push(JSON.stringify(text));
     }
@@ -2624,9 +2633,9 @@ function renderLandingProxies(vpnGateNames) {
  *   - __PROXIES__          独占行，整体替换为 proxies 块；
  *   - __VPNGATE_PROXIES__  独占行，有落地节点则替换为节点块（其前补 1 个空行，与 WARP 节点块
  *                          的分块风格一致），无则整行删除（不留空行）；
- *   - __NODE_NAMES__       行内替换为全部 WARP 节点名（🚀 节点选择 / ⚡ 自动选择 两组各一次）；
- *   - __LANDING_PROXIES__  行内替换为 ["🚀 节点选择"] 或 ["🚀 节点选择", "🇦🇺 澳大利亚-住宅-1", "🇯🇵 日本-住宅-1", ...]；
- *                          首项固定「🚀 节点选择」，其余节点先排序再添加
+ *   - __NODE_NAMES__       行内替换为全部 WARP 节点名（载体选择 / 载体自动 两组各一次）；
+ *   - __LANDING_PROXIES__  行内替换为 ["日本家庭宽带-自动"] 或 ["日本家庭宽带-自动", "🇦🇺 澳大利亚-住宅-1", "🇯🇵 日本-住宅-1", ...]；
+ *                          首项固定「日本家庭宽带-自动」，其余节点先排序再添加
  *                          （国家代码升序 → 住宅优先于机房 → 序号数值升序，见 compareVpnGateNames）。
  *
  * @param {string} template MIHOMO_TEMPLATE 原文
@@ -2637,13 +2646,14 @@ function renderLandingProxies(vpnGateNames) {
  *                        省略/空串时删除占位行；
  *        vpnGateNames: VPN Gate 节点名列表（按 proxies 定义顺序传入），注入 __LANDING_PROXIES__；
  *                        渲染时先排序再添加（国家代码升序 → 住宅优先于机房 → 序号数值升序），
- *                        首项固定为「🚀 节点选择」；传入数组不会被原地修改
+ *                        首项固定为「日本家庭宽带-自动」；传入数组不会被原地修改
  * @returns {string} 可被 mihomo 直接加载的完整 YAML
  */
 function renderMihomoConfig(template, { proxies, nodeNames, vpnGateProxies = "", vpnGateNames = [] }) {
     if (!proxies || !proxies.trim()) throw new Error("proxies block is empty");
     const names = renderNodeNames(nodeNames);
     const landing = renderLandingProxies(vpnGateNames);
+    const landingNames = [...vpnGateNames].sort(compareVpnGateNames).map((name) => JSON.stringify(name)).join(', ');
     const gateBlock = (vpnGateProxies === null || vpnGateProxies === undefined ? "" : String(vpnGateProxies))
         .trimEnd()
         .replace(/^\n/, "");
@@ -2666,7 +2676,7 @@ function renderMihomoConfig(template, { proxies, nodeNames, vpnGateProxies = "",
             }
             continue;
         }
-        lines.push(line.split("__NODE_NAMES__").join(names).split("__LANDING_PROXIES__").join(landing));
+        lines.push(line.split("__NODE_NAMES__").join(names).split("__LANDING_NAMES__").join(landingNames).split("__LANDING_PROXIES__").join(landing));
     }
     const out = lines.join("\n");
     const dataLines = out
@@ -2680,23 +2690,25 @@ function renderMihomoConfig(template, { proxies, nodeNames, vpnGateProxies = "",
 
 /**
  * 生成最终订阅 YAML：按端点配置交叉展开生成全部 WARP 节点，填充策略组与节点名，
- * 并把已选点的 VPN Gate OpenVPN 落地节点（带 name）拼进 proxies 与「🏠 落地选择」分组。
+ * 并把已选点的 VPN Gate OpenVPN 落地节点（带 name）拼进 proxies 与「🇯🇵 日本家庭宽带」分组。
  * 节点块排版：WARP 块之间、落地节点块之间、以及最后一个 WARP 块与首个落地节点块之间，
  * 均以恰好 1 个空行分隔（空行对 YAML 合法，便于人眼分辨相邻节点块）。
  * @param {object} wg AmneziaWG 设备记录
  * @param {object} masque MASQUE 设备记录
  * @param {object[]} [vpnGateNodes] 已选点的 VPN Gate 节点数组（元素含 name 与渲染所需字段）；
- *        省略/空数组时「🏠 落地选择」只有 ["🚀 节点选择"]（不套落地），输出为 WARP 节点 + 3 个分组；
+ *        省略/空数组时「🇯🇵 日本家庭宽带」只有 ["日本家庭宽带-自动"]（不套落地），输出为 WARP 节点 + 3 个分组；
  *        数组顺序 = proxies: 里的落地节点定义顺序（库存 + 上游合并顺序），此处不做排序；
- *        「🏠 落地选择」成员列表另由 renderLandingProxies 排序（国家代码升序 → 住宅优先于机房 →
- *        序号数值升序，首项固定「🚀 节点选择」），两者顺序可以不同
+ *        「🇯🇵 日本家庭宽带」成员列表另由 renderLandingProxies 排序（国家代码升序 → 住宅优先于机房 →
+ *        序号数值升序，首项固定「日本家庭宽带-自动」），两者顺序可以不同
  * @param {object} [endpoints] 端点配置（缺省用内置 CFG.endpoints；可为在线拉取后的合并结果）
  * @param {boolean} [includeIpv6] 是否为 IPv6 来源请求（为 true 时追加各协议 ipv6s 补充节点）
  * @returns {string} 可被 mihomo 直接加载的完整 YAML（确定性输出，无时间戳）
  */
 function 生成完整配置(wg, masque, vpnGateNodes = [], endpoints = CFG.endpoints, includeIpv6 = false) {
     const { proxies, nodeNames } = 生成proxies(wg, masque, endpoints, includeIpv6);
-    const gate = Array.isArray(vpnGateNodes) ? vpnGateNodes : [];
+    const gateRaw = Array.isArray(vpnGateNodes) ? vpnGateNodes : [];
+    const gateJp = gateRaw.filter((node) => String(node?.name || '').startsWith('🇯🇵') && String(node?.name || '').includes('-住宅-')).map((node, index) => ({ ...node, name: `🇯🇵 日本家庭宽带-${String(index + 1).padStart(2, '0')}` }));
+    const gate = gateJp.length ? gateJp : gateRaw;
     // 每个落地节点块自带前导 "\n"；用 "\n" 连接后相邻两块之间恰好是 1 个空行
     const vpnGateProxies = gate.map(renderVpnGateProxy).join("\n");
     const vpnGateNames = gate.map((node) => String(node.name));
@@ -2900,7 +2912,7 @@ function 生成Shadowrocket订阅(wg, masque, endpoints = CFG.endpoints, include
  * 取舍（见 demo/XEHN VPNGate OpenVPN 家宽落地实现分析.md §2.1 / §5.1 / §6 / §12）：
  *   - 只收 TCP：mihomo 的 openvpn 出站只有 TCP 拨号路径，UDP 中继不可能可用；
  *   - 只收内联 ca / cert / key 齐全的 profile：缺凭据无法渲染出站；
- *   - 落地节点经载体拨出：节点块固定带 dialer-proxy（指向「🚀 节点选择」）；
+ *   - 落地节点经载体拨出：节点块固定带 dialer-proxy（指向「载体选择」）；
  *   - 家宽 / 机房用离线先验：HostName 以 public-vpn 开头视为机房（排序靠后），其余按家宽；
  *   - 节点命名：`<国旗> <中文国家名>-<住宅|机房>-<序号>`（国旗与国名间有一个空格），如 `🇯🇵 日本-住宅-1`、`🇯🇵 日本-机房-1`
  *     （国旗由上游 `CountryShort` 转区域指示符；中文名统一由 Intl.DisplayNames 生成，
@@ -2916,7 +2928,7 @@ function 生成Shadowrocket订阅(wg, masque, endpoints = CFG.endpoints, include
  *     `{"kv":库存有效节点数,"upstream":上游本次有效节点数,"merged":最终下发节点数,"stats":{分组计数}}`
  *     （见 summarizeVpnGateNodeStats / logVpnGatePoolStats），只含数量与「国家代码 + 类别」分组名，
  *     不含 token / host / 端口 / 凭据；日志失败静默忽略，绝不影响订阅响应。
- * 任何失败（网络、解析、KV）都不影响订阅生成：落地节点为空时「🏠 落地选择」只剩 ["🚀 节点选择"]。
+ * 任何失败（网络、解析、KV）都不影响订阅生成：落地节点为空时「🇯🇵 日本家庭宽带」只剩 ["日本家庭宽带-自动"]。
  * ------------------------------------------------------------------------- */
 
 /** VPN Gate 公共 API 地址（iphone CSV 接口，第 14 列为 .ovpn 的 base64）。 */
@@ -2930,7 +2942,7 @@ const VPNGATE_MAX_NODES = 24;
 /** 拉取 VPN Gate API 的超时（毫秒）；超时后保留流式读取中已完整收到的 CSV 行。 */
 const VPNGATE_TIMEOUT_MS = 6000;
 /** 落地节点块 dialer-proxy 固定指向的分组（WARP 载体，组名带 emoji）。 */
-const VPNGATE_DIALER_PROXY = "🚀 节点选择";
+const VPNGATE_DIALER_PROXY = "载体选择";
 /** 落地节点命名的类别后缀：家宽（普通节点，排序靠前）与机房（public-vpn 前缀的节点）。 */
 const VPNGATE_LABEL_HOME = "住宅";
 const VPNGATE_LABEL_IDC = "机房";
@@ -4462,7 +4474,7 @@ async function handleSub(env, url, ua, includeIpv6 = false) {
             body = 生成Shadowrocket订阅(wg, masque, endpoints, includeIpv6);
         } else {
             // YAML 订阅：并行取 VPN Gate 落地节点（库存 + 上游最新版合并）与在线端点配置。
-            // 两者都永不抛错：落地节点为空时「🏠 落地选择」只剩 ["🚀 节点选择"]；
+            // 两者都永不抛错：落地节点为空时「🇯🇵 日本家庭宽带」只剩 ["日本家庭宽带-自动"]；
             // resolveEndpoints 失败时回退内置 CFG.endpoints。订阅照常 200。
             const [vpnGateNodes, endpoints] = await Promise.all([
                 loadVPNGatePool(env),
