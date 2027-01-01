@@ -2650,7 +2650,7 @@ function renderMihomoConfig(template, { proxies, nodeNames, vpnGateProxies = "",
     if (!proxies || !proxies.trim()) throw new Error("proxies block is empty");
     const names = renderNodeNames(nodeNames);
     const landing = renderLandingProxies(vpnGateNames);
-    const landingNames = [...vpnGateNames].filter((name) => name.startsWith('🇯🇵 日本家庭宽带-')).sort(compareVpnGateNames).map((name) => JSON.stringify(name)).join(', ');
+    const landingNames = [...vpnGateNames].filter((name) => name.startsWith('🇯🇵 日本家庭宽带-')).sort(compareVpnGateNames).slice(0, 12).map((name) => JSON.stringify(name)).join(', ');
     const gateBlock = (vpnGateProxies === null || vpnGateProxies === undefined ? "" : String(vpnGateProxies))
         .trimEnd()
         .replace(/^\n/, "");
