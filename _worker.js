@@ -3265,6 +3265,11 @@ function sanitizeCountryCode(raw) {
  */
 function compareVpnGateNodes(a, b) {
     if (a.classRank !== b.classRank) return a.classRank - b.classRank;
+    const sa = a.sessions === undefined || a.sessions === null ? 999 : a.sessions;
+    const sb = b.sessions === undefined || b.sessions === null ? 999 : b.sessions;
+    const bucketA = sa <= 5 ? 0 : sa <= 15 ? 1 : 2;
+    const bucketB = sb <= 5 ? 0 : sb <= 15 ? 1 : 2;
+    if (bucketA !== bucketB) return bucketA - bucketB;
     if (a.score !== b.score) return b.score - a.score;
     if (a.speed !== b.speed) return b.speed - a.speed;
     if (a.host !== b.host) return a.host < b.host ? -1 : 1;
@@ -3460,6 +3465,7 @@ function buildVpnGatePool(csvText) {
             score: toFiniteNumber(fields[2]),
             speed: toFiniteNumber(fields[4]),
             pingMs: toFiniteNumber(fields[3]),
+            sessions: toFiniteNumber(fields[7]),
         });
     }
     nodes.sort(compareVpnGateNodes);
