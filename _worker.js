@@ -3268,12 +3268,12 @@ function compareVpnGateNodes(a, b) {
     const jpB = normalizeVpnGateCountryCode(b.countryShort) === 'JP' && b.classRank === 0 ? 0 : 1;
     if (jpA !== jpB) return jpA - jpB;
     if (a.classRank !== b.classRank) return a.classRank - b.classRank;
+    if (a.score !== b.score) return b.score - a.score;
+    if (a.speed !== b.speed) return b.speed - a.speed;
     const pa = a.pingMs > 0 ? a.pingMs : Infinity;
     const pb = b.pingMs > 0 ? b.pingMs : Infinity;
     if (pa < pb) return -1;
     if (pa > pb) return 1;
-    if (a.score !== b.score) return b.score - a.score;
-    if (a.speed !== b.speed) return b.speed - a.speed;
     if (a.host !== b.host) return a.host < b.host ? -1 : 1;
     return a.port - b.port;
 }
