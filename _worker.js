@@ -2650,7 +2650,7 @@ function renderMihomoConfig(template, { proxies, nodeNames, vpnGateProxies = "",
     if (!proxies || !proxies.trim()) throw new Error("proxies block is empty");
     const names = renderNodeNames(nodeNames);
     const landing = renderLandingProxies(vpnGateNames);
-    const landingNames = [...vpnGateNames].filter((name) => name.startsWith('🇯🇵 日本家庭宽带-')).sort(compareVpnGateNames).slice(0, 12).map((name) => JSON.stringify(name)).join(', ');
+    const landingNames = [...vpnGateNames].filter((name) => name.startsWith('🇯🇵 日本家庭宽带-')).sort(compareVpnGateNames).map((name) => JSON.stringify(name)).join(', ');
     const gateBlock = (vpnGateProxies === null || vpnGateProxies === undefined ? "" : String(vpnGateProxies))
         .trimEnd()
         .replace(/^\n/, "");
@@ -2935,7 +2935,7 @@ const VPNGATE_API_URL = "https://www.vpngate.net/api/iphone/";
  * 既是一次上游成功写入 KV 库存的节点数上限（库存就是某次上游结果的原样快照，不会累积），
  * 也是响应侧合并前的每边上限——响应 = 库存（≤24）+ 最新版（≤24）去重后最多 48 个。
  */
-const VPNGATE_MAX_NODES = 64;
+const VPNGATE_MAX_NODES = 48;
 /** 拉取 VPN Gate API 的超时（毫秒）；超时后保留流式读取中已完整收到的 CSV 行。 */
 const VPNGATE_TIMEOUT_MS = 6000;
 /** 落地节点块 dialer-proxy 固定指向的分组（WARP 载体，组名带 emoji）。 */
@@ -3264,16 +3264,9 @@ function sanitizeCountryCode(raw) {
  * @returns {number}
  */
 function compareVpnGateNodes(a, b) {
-    const jpA = normalizeVpnGateCountryCode(a.countryShort) === 'JP' && a.classRank === 0 ? 0 : 1;
-    const jpB = normalizeVpnGateCountryCode(b.countryShort) === 'JP' && b.classRank === 0 ? 0 : 1;
-    if (jpA !== jpB) return jpA - jpB;
     if (a.classRank !== b.classRank) return a.classRank - b.classRank;
     if (a.score !== b.score) return b.score - a.score;
     if (a.speed !== b.speed) return b.speed - a.speed;
-    const pa = a.pingMs > 0 ? a.pingMs : Infinity;
-    const pb = b.pingMs > 0 ? b.pingMs : Infinity;
-    if (pa < pb) return -1;
-    if (pa > pb) return 1;
     if (a.host !== b.host) return a.host < b.host ? -1 : 1;
     return a.port - b.port;
 }
@@ -3469,9 +3462,8 @@ function buildVpnGatePool(csvText) {
             pingMs: toFiniteNumber(fields[3]),
         });
     }
-    const alive = nodes.filter((n) => n.classRank === 0 && n.speed >= 3000000 && n.pingMs > 0 && n.pingMs <= 200);
-    alive.sort(compareVpnGateNodes);
-    return nameVpnGateNodes(selectVpnGateNodes(alive, VPNGATE_MAX_NODES));
+    nodes.sort(compareVpnGateNodes);
+    return nameVpnGateNodes(selectVpnGateNodes(nodes, VPNGATE_MAX_NODES));
 }
 
 /**
@@ -3676,9 +3668,7 @@ function mergeVpnGatePools(stock, fresh) {
         indexOf.set(key, merged.length);
         merged.push(node);
     }
-    const aliveMerged = merged.filter((n) => (n.classRank === undefined || n.classRank === 0) && (n.speed === undefined || n.speed >= 3000000) && (n.pingMs === undefined || (n.pingMs > 0 && n.pingMs <= 200)));
-    aliveMerged.sort(compareVpnGateNodes);
-    return nameVpnGateNodes(aliveMerged.slice(0, VPNGATE_MAX_NODES));
+    return nameVpnGateNodes(merged);
 }
 
 /** 节点名解析不出「国家代码 + 类别」时的兜底统计分组键（正常节点名不会落到这里）。 */
