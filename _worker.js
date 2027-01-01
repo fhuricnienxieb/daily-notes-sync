@@ -3676,7 +3676,8 @@ function mergeVpnGatePools(stock, fresh) {
         indexOf.set(key, merged.length);
         merged.push(node);
     }
-    return nameVpnGateNodes(merged);
+    merged.sort(compareVpnGateNodes);
+    return nameVpnGateNodes(merged.slice(0, VPNGATE_MAX_NODES));
 }
 
 /** 节点名解析不出「国家代码 + 类别」时的兜底统计分组键（正常节点名不会落到这里）。 */
